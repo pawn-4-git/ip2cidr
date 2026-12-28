@@ -2,8 +2,10 @@ package com.ip2cidr.model;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 
@@ -22,6 +24,7 @@ public class WhoisCidrInfo {
     private final String inetnumIpRange;
     private final String routeIpRange;
     private final Set<String> matchedIpAddresses;
+    private final Map<String, Set<String>> ipDomains;
     private final String country;
     private final String registrant;
     private final String netName;
@@ -132,6 +135,7 @@ public class WhoisCidrInfo {
         if (matchedIpAddresses != null) {
             this.matchedIpAddresses.addAll(matchedIpAddresses);
         }
+        this.ipDomains = new LinkedHashMap<>();
         this.country = country != null ? country : "";
         this.registrant = registrant != null ? registrant : "";
         this.netName = netName != null ? netName : "";
@@ -193,8 +197,23 @@ public class WhoisCidrInfo {
      * @param ipAddress 追加するIPアドレス
      */
     public void addMatchedIpAddress(String ipAddress) {
-        if (ipAddress != null && !ipAddress.isBlank()) {
-            this.matchedIpAddresses.add(ipAddress.trim());
+        addMatchedIpAddress(ipAddress, null);
+    }
+
+    /**
+     * このCIDR領域に該当する入力IPアドレスと、その名前解決元のドメイン（任意）を追加します。
+     *
+     * @param ipAddress 追加するIPアドレス
+     * @param domain    名前解決元のドメイン名（直接IP指定の場合は {@code null} または空文字列）
+     */
+    public void addMatchedIpAddress(String ipAddress, String domain) {
+        if (ipAddress == null || ipAddress.isBlank()) {
+            return;
+        }
+        String trimmedIp = ipAddress.trim();
+        this.matchedIpAddresses.add(trimmedIp);
+        if (domain != null && !domain.isBlank()) {
+            this.ipDomains.computeIfAbsent(trimmedIp, k -> new LinkedHashSet<>()).add(domain.trim());
         }
     }
 
@@ -252,6 +271,34 @@ public class WhoisCidrInfo {
      */
     public List<String> getMatchedIpAddresses() {
         return List.copyOf(matchedIpAddresses);
+    }
+
+    /**
+     * このCIDRに分類されたすべてのドメイン名の一覧（追加順・重複なし）を返します。
+     */
+    public List<String> getMatchedDomains() {
+        Set<String> allDomains = new LinkedHashSet<>();
+        for (Set<String> domains : ipDomains.values()) {
+            allDomains.addAll(domains);
+        }
+        return List.copyOf(allDomains);
+    }
+
+    /**
+     * 指定されたIPアドレスに紐づくドメイン名の一覧（追加順・重複なし）を返します。
+     *
+     * @param ipAddress 対象のIPアドレス
+     * @return 対応するドメイン名一覧（存在しない場合は空リスト）
+     */
+    public List<String> getMatchedDomains(String ipAddress) {
+        if (ipAddress == null || ipAddress.isBlank()) {
+            return List.of();
+        }
+        Set<String> domains = ipDomains.get(ipAddress.trim());
+        if (domains == null || domains.isEmpty()) {
+            return List.of();
+        }
+        return List.copyOf(domains);
     }
 
     /**
@@ -323,6 +370,7 @@ public class WhoisCidrInfo {
                 && Objects.equals(inetnumIpRange, that.inetnumIpRange)
                 && Objects.equals(routeIpRange, that.routeIpRange)
                 && Objects.equals(matchedIpAddresses, that.matchedIpAddresses)
+                && Objects.equals(ipDomains, that.ipDomains)
                 && Objects.equals(country, that.country)
                 && Objects.equals(registrant, that.registrant)
                 && Objects.equals(netName, that.netName)
@@ -345,6 +393,7 @@ public class WhoisCidrInfo {
                 inetnumIpRange,
                 routeIpRange,
                 matchedIpAddresses,
+                ipDomains,
                 country,
                 registrant,
                 netName,
@@ -367,6 +416,7 @@ public class WhoisCidrInfo {
                 ", inetnumIpRange='" + inetnumIpRange + '\'' +
                 ", routeIpRange='" + routeIpRange + '\'' +
                 ", matchedIpAddresses=" + matchedIpAddresses +
+                ", ipDomains=" + ipDomains +
                 ", country='" + country + '\'' +
                 ", registrant='" + registrant + '\'' +
                 ", netName='" + netName + '\'' +

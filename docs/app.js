@@ -111,7 +111,7 @@
         'git clone https://github.com/pawn-4-git/ip2cidr.git',
         'cd ip2cidr',
         '',
-        '# Build (generates build/libs/ip2cidr-1.0.0.jar)',
+        '# Build (generates build/libs/ip2cidr-1.2.0.jar)',
         'gradle build',
         '',
         '# Run tests and generate JaCoCo coverage report',
@@ -154,25 +154,25 @@
       'cli.examplesTitle': 'Common CLI Execution Patterns',
       'cli.codeExamples': [
         '# 1. Pass IP addresses via arguments (stdout, per-CIDR mode)',
-        'java -jar ip2cidr-1.0.0.jar 8.8.8.8 8.8.8.4 1.1.1.1',
+        'java -jar ip2cidr-1.2.0.jar 8.8.8.8 8.8.8.4 1.1.1.1',
         '',
         '# 2. Read IP address list from a file (# comment lines and blank lines are skipped)',
-        'java -jar ip2cidr-1.0.0.jar -f ips.txt',
+        'java -jar ip2cidr-1.2.0.jar -f ips.txt',
         '',
         '# 3. Pass IP addresses via standard input (pipe)',
-        'cat ips.txt | java -jar ip2cidr-1.0.0.jar',
+        'cat ips.txt | java -jar ip2cidr-1.2.0.jar',
         '',
         '# 4. Switch output unit to per-IP mode (1 block per IP) on stdout',
-        'java -jar ip2cidr-1.0.0.jar -f ips.txt -m ip',
+        'java -jar ip2cidr-1.2.0.jar -f ips.txt -m ip',
         '',
         '# 5. Export to a CSV file (per-CIDR mode: default)',
-        'java -jar ip2cidr-1.0.0.jar -f ips.txt --csv result_cidr.csv',
+        'java -jar ip2cidr-1.2.0.jar -f ips.txt --csv result_cidr.csv',
         '',
         '# 6. Export to a CSV file (per-IP mode: 1 row per IP)',
-        'java -jar ip2cidr-1.0.0.jar -f ips.txt -m ip --csv result_ip.csv',
+        'java -jar ip2cidr-1.2.0.jar -f ips.txt -m ip --csv result_ip.csv',
         '',
         '# 7. Include full raw whois output',
-        'java -jar ip2cidr-1.0.0.jar --raw 8.8.8.8',
+        'java -jar ip2cidr-1.2.0.jar --raw 8.8.8.8',
       ].join('\n'),
       'cli.codeIpsTxt': [
         '# Google Public DNS (aggregated into the same CIDR)',
@@ -295,7 +295,7 @@
       'quickstart.methodADesc':
         'Download the latest <code>ip2cidr-&lt;version&gt;.jar</code> from the <a href="https://github.com/pawn-4-git/ip2cidr/releases" target="_blank" rel="noopener noreferrer">GitHub Releases page</a> and run it directly with <code>java -jar</code>.',
       'quickstart.methodBDesc':
-        'Clone the repository and run <code>gradle build</code> to generate <code>build/libs/ip2cidr-1.0.0.jar</code>. You can pass <code>-PreleaseVersion=x.y.z</code> to assign a custom version number.',
+        'Clone the repository and run <code>gradle build</code> to generate <code>build/libs/ip2cidr-1.2.0.jar</code>. You can pass <code>-PreleaseVersion=x.y.z</code> to assign a custom version number.',
       'builder.rawLabel': 'Include full raw WHOIS output (<code>--raw</code> / Default: OFF)',
       'cli.row1.default':
         '<strong>Read from standard input (<code>stdin</code>)</strong><br><small>(*when <code>--file</code> is also omitted)</small>',
@@ -569,7 +569,7 @@
     }
 
     const argString = args.length > 0 ? ' ' + args.join(' ') : '';
-    const fullCommand = prefixPipe + 'java -jar ip2cidr-1.0.0.jar' + argString;
+    const fullCommand = prefixPipe + 'java -jar ip2cidr-1.2.0.jar' + argString;
 
     if (generatedCmdCode) {
       generatedCmdCode.textContent = fullCommand;

@@ -159,6 +159,9 @@ public class Main {
             System.out.println("Success         : " + info.isSuccess());
             printCidrAndRangeDetails(info);
             System.out.println("Matched IPs     : " + String.join(", ", info.getMatchedIpAddresses()));
+            if (!info.getMatchedDomains().isEmpty()) {
+                System.out.println("Domains         : " + String.join(", ", info.getMatchedDomains()));
+            }
             printCommonDetails(info, showRaw);
         }
     }
@@ -172,6 +175,10 @@ public class Main {
                 }
                 first = false;
                 System.out.println("IP Address      : " + ip);
+                List<String> domains = info.getMatchedDomains(ip);
+                if (!domains.isEmpty()) {
+                    System.out.println("Domains         : " + String.join(", ", domains));
+                }
                 System.out.println("Success         : " + info.isSuccess());
                 printCidrAndRangeDetails(info);
                 printCommonDetails(info, showRaw);
@@ -217,9 +224,9 @@ public class Main {
     }
 
     private static void printUsage() {
-        System.out.println("Usage: java -jar ip2cidr.jar [options] <ip1> <ip2> ...");
+        System.out.println("Usage: java -jar ip2cidr.jar [options] <ip1|domain1> <ip2|domain2> ...");
         System.out.println("Options:");
-        System.out.println("  -f, --file <path>            Read IP addresses from a file (one IP per line)");
+        System.out.println("  -f, --file <path>            Read IP addresses or domains from a file (one per line)");
         System.out.println(
                 "  -c, --csv <path>             Write results to the specified CSV file (default: stdout)");
         System.out.println("  -o, --output <path>          Alias for --csv <path>");

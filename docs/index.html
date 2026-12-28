@@ -66,7 +66,7 @@
     "applicationCategory": "DeveloperApplication",
     "operatingSystem": "macOS, Linux, Windows",
     "programmingLanguage": "Java",
-    "softwareVersion": "1.0.0",
+    "softwareVersion": "1.2.0",
     "description": "複数のIPv4/IPv6アドレスを入力として受け取り、OSのwhoisコマンドを実行してCIDR・登録組織・国コード・連絡先情報などを抽出し、CIDR単位またはIP単位で集約・CSV出力するJavaライブラリおよびCLIツール。",
     "url": "https://pawn-4-git.github.io/ip2cidr/",
     "codeRepository": "https://github.com/pawn-4-git/ip2cidr",
@@ -86,7 +86,7 @@
       <a href="#" class="brand-link">
         <img src="ip2cidr.png" alt="" class="brand-icon" width="28" height="36">
         <span>ip2cidr</span>
-        <span class="brand-badge">v1.0.0</span>
+        <span class="brand-badge">v1.2.0</span>
       </a>
       <div class="nav-controls">
         <nav aria-label="メイン" data-i18n-aria-label="nav.ariaLabel">
@@ -247,12 +247,12 @@
             <button type="button" class="copy-btn" data-copy-target="code-quick-run" aria-label="クイック実行コマンドをコピー"
               data-i18n-aria-label="copyAria.quickRun">コピー</button>
           </div>
-          <pre tabindex="0"><code id="code-quick-run">java -jar ip2cidr-1.0.0.jar 8.8.8.8 8.8.8.4 1.1.1.1</code></pre>
+          <pre tabindex="0"><code id="code-quick-run">java -jar ip2cidr-1.2.0.jar 8.8.8.8 8.8.8.4 1.1.1.1</code></pre>
         </div>
 
         <h3 data-i18n="quickstart.methodBTitle">方法B: ソースコードからビルド・テスト実行</h3>
         <p data-i18n-html="quickstart.methodBDesc">リポジトリをクローンして <code>gradle build</code>
-          を実行すると、<code>build/libs/ip2cidr-1.0.0.jar</code>
+          を実行すると、<code>build/libs/ip2cidr-1.2.0.jar</code>
           が生成されます。任意のバージョン番号を付与する場合は <code>-PreleaseVersion=x.y.z</code> を指定できます。</p>
 
         <div class="code-card">
@@ -264,7 +264,7 @@
           <pre tabindex="0"><code id="code-gradle-build" data-i18n="quickstart.codeGradleBuild">git clone https://github.com/pawn-4-git/ip2cidr.git
 cd ip2cidr
 
-# ビルド（build/libs/ip2cidr-1.0.0.jar を生成）
+# ビルド（build/libs/ip2cidr-1.2.0.jar を生成）
 gradle build
 
 # テストとJaCoCoカバレッジレポート生成
@@ -329,7 +329,7 @@ gradle test</code></pre>
                 <button type="button" class="copy-btn" data-copy-target="builder-generated-cmd"
                   aria-label="生成されたCLIコマンドをコピー" data-i18n-aria-label="copyAria.generatedCmd">コピー</button>
               </div>
-              <pre tabindex="0"><code id="builder-generated-cmd">java -jar ip2cidr-1.0.0.jar 8.8.8.8 8.8.8.4 1.1.1.1</code>
+              <pre tabindex="0"><code id="builder-generated-cmd">java -jar ip2cidr-1.2.0.jar 8.8.8.8 8.8.8.4 1.1.1.1</code>
               </pre>
             </div>
 
@@ -463,25 +463,25 @@ gradle test</code></pre>
               data-i18n-aria-label="copyAria.cliExamples">コピー</button>
           </div>
           <pre tabindex="0"><code id="code-cli-examples" data-i18n="cli.codeExamples"># 1. 引数でIPアドレスを渡す場合（標準出力・CIDR単位）
-java -jar ip2cidr-1.0.0.jar 8.8.8.8 8.8.8.4 1.1.1.1
+java -jar ip2cidr-1.2.0.jar 8.8.8.8 8.8.8.4 1.1.1.1
 
 # 2. ファイルからIPアドレスリストを読み込む場合（#コメント行・空行は自動スキップ）
-java -jar ip2cidr-1.0.0.jar -f ips.txt
+java -jar ip2cidr-1.2.0.jar -f ips.txt
 
 # 3. 標準入力（パイプ）からIPアドレスを渡す場合
-cat ips.txt | java -jar ip2cidr-1.0.0.jar
+cat ips.txt | java -jar ip2cidr-1.2.0.jar
 
 # 4. 出力単位をIP単位（1ブロック1IP）に切り替えて標準出力に表示する場合
-java -jar ip2cidr-1.0.0.jar -f ips.txt -m ip
+java -jar ip2cidr-1.2.0.jar -f ips.txt -m ip
 
 # 5. CSVファイルへ出力する場合（CIDR単位：デフォルト）
-java -jar ip2cidr-1.0.0.jar -f ips.txt --csv result_cidr.csv
+java -jar ip2cidr-1.2.0.jar -f ips.txt --csv result_cidr.csv
 
 # 6. CSVファイルへ出力する場合（IP単位：1行1IP）
-java -jar ip2cidr-1.0.0.jar -f ips.txt -m ip --csv result_ip.csv
+java -jar ip2cidr-1.2.0.jar -f ips.txt -m ip --csv result_ip.csv
 
 # 7. 生のwhois出力も含める場合
-          java -jar ip2cidr-1.0.0.jar --raw 8.8.8.8</code></pre>
+          java -jar ip2cidr-1.2.0.jar --raw 8.8.8.8</code></pre>
         </div>
 
         <h3 data-i18n-html="cli.sampleFileTitle">入力ファイル（<code>ips.txt</code>）の記述例</h3>

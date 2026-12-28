@@ -95,6 +95,7 @@ public final class CsvFormatter {
         if (showRaw) {
             sb.append(",RawWhoisOutput");
         }
+        sb.append(",Domains");
         sb.append(System.lineSeparator());
     }
 
@@ -103,6 +104,7 @@ public final class CsvFormatter {
         if (showRaw) {
             sb.append(",RawWhoisOutput");
         }
+        sb.append(",Domains");
         sb.append(System.lineSeparator());
     }
 
@@ -140,6 +142,7 @@ public final class CsvFormatter {
         if (showRaw) {
             sb.append(',').append(escapeCsv(info.getRawWhoisOutput()));
         }
+        sb.append(',').append(escapeCsv(String.join("; ", info.getMatchedDomains())));
         sb.append(System.lineSeparator());
     }
 
@@ -176,6 +179,7 @@ public final class CsvFormatter {
         if (showRaw) {
             sb.append(',').append(escapeCsv(info.getRawWhoisOutput()));
         }
+        sb.append(',').append(escapeCsv(String.join("; ", info.getMatchedDomains(ip))));
         sb.append(System.lineSeparator());
     }
 

@@ -126,6 +126,20 @@ class ModelTest {
         withEmptyAllCidrs.addMatchedIpAddress(" 192.0.2.2 ");
         withEmptyAllCidrs.addMatchedIpAddress("192.0.2.1");
         assertEquals(List.of("192.0.2.1", "192.0.2.2"), withEmptyAllCidrs.getMatchedIpAddresses());
+        assertTrue(withEmptyAllCidrs.getMatchedDomains().isEmpty());
+        assertTrue(withEmptyAllCidrs.getMatchedDomains("192.0.2.1").isEmpty());
+        assertTrue(withEmptyAllCidrs.getMatchedDomains(null).isEmpty());
+        assertTrue(withEmptyAllCidrs.getMatchedDomains("   ").isEmpty());
+
+        // ドメイン付き addMatchedIpAddress の検証
+        withEmptyAllCidrs.addMatchedIpAddress("192.0.2.1", " example.com ");
+        withEmptyAllCidrs.addMatchedIpAddress("192.0.2.1", "example.com");
+        withEmptyAllCidrs.addMatchedIpAddress("192.0.2.1", "   ");
+        withEmptyAllCidrs.addMatchedIpAddress("192.0.2.2", "sub.example.com");
+        assertEquals(List.of("example.com", "sub.example.com"), withEmptyAllCidrs.getMatchedDomains());
+        assertEquals(List.of("example.com"), withEmptyAllCidrs.getMatchedDomains(" 192.0.2.1 "));
+        assertEquals(List.of("sub.example.com"), withEmptyAllCidrs.getMatchedDomains("192.0.2.2"));
+        assertTrue(withEmptyAllCidrs.getMatchedDomains("192.0.2.99").isEmpty());
 
         // equals / hashCode / toString の検証
         WhoisCidrInfo same = new WhoisCidrInfo(
@@ -141,6 +155,9 @@ class ModelTest {
                 List.of("Tech"),
                 List.of("abuse@example.com"),
                 "raw");
+        assertNotEquals(withEmptyAllCidrs, same);
+        same.addMatchedIpAddress("192.0.2.1", "example.com");
+        same.addMatchedIpAddress("192.0.2.2", "sub.example.com");
 
         assertEquals(withEmptyAllCidrs, withEmptyAllCidrs);
         assertEquals(withEmptyAllCidrs, same);
@@ -151,6 +168,8 @@ class ModelTest {
 
         // 各フィールド個別の不一致分岐をすべて検証
         assertNotEquals(same, new WhoisCidrInfo(new Cidr("10.0.0.0", 8), List.of(primary), "192.0.2.0 - 192.0.2.255",
+                List.of("192.0.2.1", "192.0.2.2"), "JP", "Org", "NET", List.of("Desc"), List.of("Admin"), List.of("Tech"), List.of("abuse@example.com"), "raw"));
+        assertNotEquals(same, new WhoisCidrInfo(primary, List.of(primary), "192.0.2.0 - 192.0.2.255",
                 List.of("192.0.2.1", "192.0.2.2"), "JP", "Org", "NET", List.of("Desc"), List.of("Admin"), List.of("Tech"), List.of("abuse@example.com"), "raw"));
         assertNotEquals(same, new WhoisCidrInfo(primary, List.of(new Cidr("192.0.2.0", 25)), "192.0.2.0 - 192.0.2.255",
                 List.of("192.0.2.1", "192.0.2.2"), "JP", "Org", "NET", List.of("Desc"), List.of("Admin"), List.of("Tech"), List.of("abuse@example.com"), "raw"));

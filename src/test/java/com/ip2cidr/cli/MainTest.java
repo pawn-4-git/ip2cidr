@@ -122,6 +122,8 @@ class MainTest {
                 List.of("TECH-1"),
                 List.of("abuse@example.jp"),
                 "RAW_WHOIS_1");
+        info1.addMatchedIpAddress("192.0.2.1", "example.com");
+        info1.addMatchedIpAddress("192.0.2.2", "sub.example.com");
 
         WhoisCidrInfo info2 = new WhoisCidrInfo(
                 new Cidr("198.51.100.0", 24),
@@ -165,6 +167,8 @@ class MainTest {
         assertTrue(out.contains("IP Range(inetnum): 192.0.2.0 - 192.0.3.255"));
         assertTrue(out.contains("IP Range(route) : 192.0.2.0 - 192.0.2.255"));
         assertTrue(out.contains("Matched IPs     : 192.0.2.1, 192.0.2.2"));
+        assertTrue(out.contains("Domains         : example.com, sub.example.com"));
+        assertTrue(out.contains("Domains         : example.com"));
         assertTrue(out.contains("Matched IPs     : 203.0.113.99"));
         assertTrue(out.contains("Descriptions    : Desc A | Desc B"));
         assertTrue(out.contains("Admin Contacts  : ADM-1"));
