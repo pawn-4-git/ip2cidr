@@ -119,7 +119,7 @@
             <div class="hero-eyebrow">Java Library &amp; CLI Tool (IPv4 / IPv6 WHOIS Resolver)</div>
             <h1 data-i18n="hero.title">複数のIPアドレスをWHOIS検索し、CIDR単位で集約</h1>
             <p class="hero-lead" data-i18n-html="hero.lead">
-              <code>ip2cidr</code> は、大量のIPv4 / IPv6アドレスを入力として受け取り、OSの <code>whois</code>
+              <code>ip2cidr</code> は、大量のIPv4 / IPv6アドレスやドメイン（<code>example.com</code>・サブドメイン <code>sub.example.com</code> など）を入力として受け取り、DNS名前解決後にOSの <code>whois</code>
               コマンドからCIDRブロック・国コード・登録組織・管理者/技術/Abuse連絡先を自動抽出して整理するJavaライブラリおよびCLIツールです。
             </p>
             <div class="hero-actions">
@@ -184,8 +184,8 @@
         <ol class="pipeline-steps" role="list">
           <li class="pipeline-step">
             <span class="step-number">STEP 1</span>
-            <h3 data-i18n="features.step1.title">IPアドレスの数値昇順ソート</h3>
-            <p data-i18n="features.step1.desc">IPv4 / IPv6アドレスを解析し、近接するIPアドレスが連続して処理されるように数値昇順で並び替えます。</p>
+            <h3 data-i18n="features.step1.title">ドメイン名前解決＆IP昇順ソート</h3>
+            <p data-i18n="features.step1.desc">ドメイン（サブドメイン含む）はDNS（A/AAAA）でIPアドレスへ変換します（名前解決失敗時はログ出力のみで結果には含めず続行）。全IPv4 / IPv6アドレスを数値昇順で並び替えます。</p>
           </li>
           <li class="pipeline-step">
             <span class="step-number">STEP 2</span>
@@ -368,22 +368,22 @@ gradle test</code></pre>
             </thead>
             <tbody>
               <tr>
-                <td><code>&lt;ip1&gt; &lt;ip2&gt; ...</code></td>
+                <td><code>&lt;ip1|domain1&gt; &lt;ip2|domain2&gt; ...</code></td>
                 <td data-i18n="cli.row1.alias">位置引数</td>
-                <td data-i18n="cli.row1.arg">IPアドレス（複数可）</td>
+                <td data-i18n="cli.row1.arg">IPアドレス / ドメイン（複数可）</td>
                 <td data-i18n-html="cli.row1.default"><strong>標準入力 (<code>stdin</code>)
                     から読み取り</strong><br><small>（※<code>--file</code> も未指定の場合）</small>
                 </td>
-                <td data-i18n-html="cli.row1.desc">解決対象のIPv4 / IPv6アドレスを直接指定します。位置引数と <code>--file</code>
-                  の両方が省略された場合、自動的に標準入力から1行1IPで読み取ります。</td>
+                <td data-i18n-html="cli.row1.desc">解決対象のIPv4 / IPv6アドレスおよびドメイン（<code>example.com</code>・サブドメイン含む）を混在指定できます。位置引数と <code>--file</code>
+                  の両方が省略された場合、自動的に標準入力から1行1件で読み取ります。</td>
               </tr>
               <tr>
                 <td><code>--file</code></td>
                 <td><code>-f</code></td>
                 <td><code>&lt;path&gt;</code></td>
                 <td data-i18n-html="cli.row2.default"><strong>なし</strong><br><small>（位置引数または標準入力を使用）</small></td>
-                <td data-i18n-html="cli.row2.desc">指定したテキストファイル（UTF-8）から1行1IP形式でIPアドレスを読み込みます。空行や <code>#</code>
-                  で始まるコメント行は無視されます。位置引数と併用した場合は両方のIPが対象になります。</td>
+                <td data-i18n-html="cli.row2.desc">指定したテキストファイル（UTF-8）から1行1IPまたは1ドメイン形式で読み込みます。空行や <code>#</code>
+                  で始まるコメント行は無視されます。位置引数と併用した場合は両方が対象になります。</td>
               </tr>
               <tr>
                 <td><code>--csv</code></td>
@@ -462,30 +462,33 @@ gradle test</code></pre>
             <button type="button" class="copy-btn" data-copy-target="code-cli-examples" aria-label="CLI実行パターン集をコピー"
               data-i18n-aria-label="copyAria.cliExamples">コピー</button>
           </div>
-          <pre tabindex="0"><code id="code-cli-examples" data-i18n="cli.codeExamples"># 1. 引数でIPアドレスを渡す場合（標準出力・CIDR単位）
+          <pre tabindex="0"><code id="code-cli-examples" data-i18n="cli.codeExamples"># 1. 引数でIPアドレスやドメインを渡す場合（標準出力・CIDR単位）
 java -jar ip2cidr-1.2.0.jar 8.8.8.8 8.8.8.4 1.1.1.1
 
-# 2. ファイルからIPアドレスリストを読み込む場合（#コメント行・空行は自動スキップ）
+# 2. ドメイン・サブドメインを指定して検索する場合（IPとの混在も可）
+java -jar ip2cidr-1.2.0.jar example.com sub.example.com 8.8.8.8
+
+# 3. ファイルからIPアドレス・ドメインリストを読み込む場合（#コメント行・空行は自動スキップ）
 java -jar ip2cidr-1.2.0.jar -f ips.txt
 
-# 3. 標準入力（パイプ）からIPアドレスを渡す場合
+# 4. 標準入力（パイプ）から渡す場合
 cat ips.txt | java -jar ip2cidr-1.2.0.jar
 
-# 4. 出力単位をIP単位（1ブロック1IP）に切り替えて標準出力に表示する場合
+# 5. 出力単位をIP単位（1ブロック1IP）に切り替えて標準出力に表示する場合
 java -jar ip2cidr-1.2.0.jar -f ips.txt -m ip
 
-# 5. CSVファイルへ出力する場合（CIDR単位：デフォルト）
+# 6. CSVファイルへ出力する場合（CIDR単位：デフォルト）
 java -jar ip2cidr-1.2.0.jar -f ips.txt --csv result_cidr.csv
 
-# 6. CSVファイルへ出力する場合（IP単位：1行1IP）
+# 7. CSVファイルへ出力する場合（IP単位：1行1IP）
 java -jar ip2cidr-1.2.0.jar -f ips.txt -m ip --csv result_ip.csv
 
-# 7. 生のwhois出力も含める場合
-          java -jar ip2cidr-1.2.0.jar --raw 8.8.8.8</code></pre>
+# 8. 生のwhois出力も含める場合
+java -jar ip2cidr-1.2.0.jar --raw 8.8.8.8</code></pre>
         </div>
 
         <h3 data-i18n-html="cli.sampleFileTitle">入力ファイル（<code>ips.txt</code>）の記述例</h3>
-        <p data-i18n-html="cli.sampleFileDesc">IPv4アドレスとIPv6アドレスを混在させて記述できます。先頭が <code>#</code> の行および空行は自動的にスキップされます。
+        <p data-i18n-html="cli.sampleFileDesc">IPv4アドレス・IPv6アドレス・ドメイン（サブドメイン含む）を混在させて記述できます。先頭が <code>#</code> の行および空行は自動的にスキップされます。
         </p>
         <div class="code-card">
           <div class="code-card-header">
@@ -496,6 +499,10 @@ java -jar ip2cidr-1.2.0.jar -f ips.txt -m ip --csv result_ip.csv
           <pre tabindex="0"><code id="code-ips-txt" data-i18n="cli.codeIpsTxt"># Google Public DNS (同一CIDRに集約されます)
 8.8.8.8
 8.8.8.4
+
+# ドメイン・サブドメイン指定（DNS解決後にWHOIS検索）
+example.com
+sub.example.com
 
 # Cloudflare DNS (IPv4 &amp; IPv6)
 1.1.1.1
@@ -537,7 +544,9 @@ java -jar ip2cidr-1.2.0.jar -f ips.txt -m ip --csv result_ip.csv
               <li data-i18n-html="csv.cidrCol11"><code>AdminContacts</code> — 管理者連絡先（<code>; </code>区切り）</li>
               <li data-i18n-html="csv.cidrCol12"><code>TechContacts</code> — 技術連絡先（<code>; </code>区切り）</li>
               <li data-i18n-html="csv.cidrCol13"><code>AbuseContacts</code> — Abuse連絡先（<code>; </code>区切り）</li>
+              <li><code>Success</code> — WHOIS解決の成否（<code>true</code> / <code>false</code>）</li>
               <li data-i18n-html="csv.cidrCol14"><code>RawWhoisOutput</code> — 生のWHOIS出力（<code>--raw</code> 指定時のみ）</li>
+              <li data-i18n-html="csv.cidrCol15"><code>Domains</code> — 名前解決元のドメイン一覧（<code>; </code>区切り・直接IP指定のみは空欄。<code>--raw</code> 指定時も常に行末）</li>
             </ol>
           </div>
 
@@ -563,7 +572,9 @@ java -jar ip2cidr-1.2.0.jar -f ips.txt -m ip --csv result_ip.csv
               <li data-i18n-html="csv.cidrCol11"><code>AdminContacts</code> — 管理者連絡先（<code>; </code>区切り）</li>
               <li data-i18n-html="csv.cidrCol12"><code>TechContacts</code> — 技術連絡先（<code>; </code>区切り）</li>
               <li data-i18n-html="csv.cidrCol13"><code>AbuseContacts</code> — Abuse連絡先（<code>; </code>区切り）</li>
+              <li><code>Success</code> — WHOIS解決の成否（<code>true</code> / <code>false</code>）</li>
               <li data-i18n-html="csv.cidrCol14"><code>RawWhoisOutput</code> — 生のWHOIS出力（<code>--raw</code> 指定時のみ）</li>
+              <li data-i18n-html="csv.cidrCol15"><code>Domains</code> — 当該IPに紐づく名前解決元ドメイン一覧（<code>; </code>区切り・直接IP指定のみは空欄。<code>--raw</code> 指定時も常に行末）</li>
             </ol>
           </div>
         </div>
@@ -606,8 +617,9 @@ public class Example {
 
         List&lt;WhoisCidrInfo&gt; results = resolver.resolve(
                 "8.8.8.8",
-                "8.8.8.4",   // 8.8.8.0/24 に含まれるため whois 検索をスキップして流用
-                "1.1.1.1"    // 5秒待機後に whois 検索を実行
+                "8.8.8.4",     // 8.8.8.0/24 に含まれるため whois 検索をスキップして流用
+                "example.com", // ドメインもDNS解決（A/AAAA）してWHOIS検索を実行
+                "1.1.1.1"      // 5秒待機後に whois 検索を実行
         );
 
         for (WhoisCidrInfo info : results) {
@@ -616,6 +628,7 @@ public class Example {
             System.out.println("PrefixLen  : " + info.getCidr().getPrefixLength()); // 例: 24
             System.out.println("IP Range   : " + info.getIpRange());                // 例: 8.8.8.0 - 8.8.8.255
             System.out.println("Matched IPs: " + info.getMatchedIpAddresses());     // 例: [8.8.8.4, 8.8.8.8]
+            System.out.println("Domains    : " + info.getMatchedDomains());         // 例: [example.com]
             System.out.println("Country    : " + info.getCountry());                // 例: US
             System.out.println("Registrant : " + info.getRegistrant());             // 例: Google LLC
             System.out.println("NetName    : " + info.getNetName());                // 例: GOGL
@@ -817,6 +830,11 @@ public class CustomResolverExample {
                 <td><code>getMatchedIpAddresses()</code></td>
                 <td><code>List&lt;String&gt;</code></td>
                 <td data-i18n="api.m4.desc">このCIDR領域に分類された入力IPアドレスの一覧（重複なし）を返します。</td>
+              </tr>
+              <tr>
+                <td><code>getMatchedDomains()</code> / <code>getMatchedDomains(String ip)</code></td>
+                <td><code>List&lt;String&gt;</code></td>
+                <td data-i18n="api.m4b.desc">このCIDR全体（または指定IPアドレス）に紐づく名前解決元のドメイン一覧（重複なし）を返します。</td>
               </tr>
               <tr>
                 <td><code>getCountry()</code></td>
