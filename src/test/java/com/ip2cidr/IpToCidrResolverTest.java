@@ -9,6 +9,8 @@ import org.junit.jupiter.api.Test;
 
 import java.io.ByteArrayOutputStream;
 import java.io.PrintStream;
+import java.net.InetAddress;
+import java.net.UnknownHostException;
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Duration;
@@ -646,5 +648,117 @@ class IpToCidrResolverTest {
                                                 Duration.ofMinutes(10),
                                                 Duration.ofMinutes(10)),
                                 sleepDurations);
+        }
+
+        @Test
+        void testResolveDomainsSubdomainsMixedIpsAndDnsFailures() {
+                List<String> executedQueries = new ArrayList<>();
+                WhoisExecutor mockExecutor = ip -> {
+                        executedQueries.add(ip);
+                        if (ip.startsWith("192.0.2.")) {
+                                return "CIDR: 192.0.2.0/24\nOrgName: Example Org\nCountry: JP";
+                        }
+                        if (ip.startsWith("2001:db8:")) {
+                                return "inet6num: 2001:db8::/32\norg-name: Example v6\ncountry: JP";
+                        }
+                        return "CIDR: 198.51.100.0/24\nOrgName: Direct IP Org\nCountry: US";
+                };
+
+                IpToCidrResolver.DomainResolver mockDomainResolver = domain -> switch (domain) {
+                        case "example.com" -> List.of(
+                                        InetAddress.getByAddress(new byte[] { (byte) 192, 0, 2, 10 }),
+                                        InetAddress.getByAddress(new byte[] { (byte) 192, 0, 2, 20 }));
+                        case "sub.example.com" -> List.of(
+                                        InetAddress.getByAddress(new byte[] { (byte) 192, 0, 2, 10 }),
+                                        InetAddress.getByAddress(new byte[] {
+                                                        0x20, 0x01, 0x0d, (byte) 0xb8, 0, 0, 0, 0,
+                                                        0, 0, 0, 0, 0, 0, 0, 1 }));
+                        case "empty.example.com" -> List.of();
+                        case "missing.example.com" -> throw new UnknownHostException("NXDOMAIN");
+                        default -> throw new UnknownHostException(domain);
+                };
+
+                IpToCidrResolver resolver = new IpToCidrResolver(
+                                mockExecutor,
+                                new WhoisParser(),
+                                Duration.ZERO,
+                                Duration.ZERO,
+                                Duration.ZERO,
+                                0,
+                                Duration.ZERO,
+                                Duration.ZERO,
+                                Duration.ZERO,
+                                d -> {
+                                },
+                                Clock.systemUTC(),
+                                mockDomainResolver);
+
+                PrintStream originalOut = System.out;
+                ByteArrayOutputStream capturedOut = new ByteArrayOutputStream();
+                List<WhoisCidrInfo> results;
+                try {
+                        System.setOut(new PrintStream(capturedOut, true, StandardCharsets.UTF_8));
+                        results = resolver.resolve(
+                                        "example.com",
+                                        "sub.example.com",
+                                        "missing.example.com",
+                                        "empty.example.com",
+                                        "198.51.100.5");
+                } finally {
+                        System.setOut(originalOut);
+                }
+                String stdout = capturedOut.toString(StandardCharsets.UTF_8);
+
+                // 名前解決に失敗したドメインはログ出力され、結果には含まれないこと
+                assertTrue(stdout.contains("[DNS] [WARN] Failed to resolve domain missing.example.com (NXDOMAIN). Skipping."));
+                assertTrue(stdout.contains("[DNS] [WARN] No IP addresses found for domain empty.example.com. Skipping."));
+                assertTrue(stdout.contains("[DNS] Resolved domain example.com -> 192.0.2.10, 192.0.2.20"));
+                assertTrue(stdout.contains("[DNS] Resolved domain sub.example.com -> 192.0.2.10, 2001:db8:0:0:0:0:0:1"));
+
+                // 3つのCIDR（192.0.2.0/24, 198.51.100.0/24, 2001:db8::/32）に集約されること
+                assertEquals(3, results.size());
+                assertEquals(List.of("192.0.2.10", "198.51.100.5", "2001:db8:0:0:0:0:0:1"), executedQueries);
+
+                WhoisCidrInfo v4DomainInfo = results.get(0);
+                assertEquals("192.0.2.0/24", v4DomainInfo.getCidr().toString());
+                assertEquals(List.of("192.0.2.10", "192.0.2.20"), v4DomainInfo.getMatchedIpAddresses());
+                assertEquals(List.of("example.com", "sub.example.com"), v4DomainInfo.getMatchedDomains());
+                assertEquals(List.of("example.com", "sub.example.com"), v4DomainInfo.getMatchedDomains("192.0.2.10"));
+                assertEquals(List.of("example.com"), v4DomainInfo.getMatchedDomains("192.0.2.20"));
+
+                WhoisCidrInfo directIpInfo = results.get(1);
+                assertEquals("198.51.100.0/24", directIpInfo.getCidr().toString());
+                assertEquals(List.of("198.51.100.5"), directIpInfo.getMatchedIpAddresses());
+                assertTrue(directIpInfo.getMatchedDomains().isEmpty());
+
+                WhoisCidrInfo v6DomainInfo = results.get(2);
+                assertEquals("2001:db8:0:0:0:0:0:0/32", v6DomainInfo.getCidr().toString());
+                assertEquals(List.of("sub.example.com"), v6DomainInfo.getMatchedDomains());
+        }
+
+        @Test
+        void testAllDomainsFailReturnsEmptyList() {
+                IpToCidrResolver.DomainResolver failingResolver = domain -> {
+                        throw new UnknownHostException("NXDOMAIN");
+                };
+                IpToCidrResolver resolver = new IpToCidrResolver(
+                                ip -> {
+                                        throw new AssertionError("whois should not be called");
+                                },
+                                new WhoisParser(),
+                                Duration.ZERO,
+                                Duration.ZERO,
+                                Duration.ZERO,
+                                0,
+                                Duration.ZERO,
+                                Duration.ZERO,
+                                Duration.ZERO,
+                                d -> {
+                                },
+                                Clock.systemUTC(),
+                                failingResolver);
+
+                List<WhoisCidrInfo> results = resolver.resolve("nonexistent.example.com");
+                assertTrue(results.isEmpty());
         }
 }

@@ -29,12 +29,12 @@ gradle build
 ビルド完了後、以下のパスにJARファイルが生成されます（`-PreleaseVersion=x.y.z` で任意のバージョン名を指定可能です）。
 
 ```text
-build/libs/ip2cidr-1.0.0.jar
+build/libs/ip2cidr-1.2.0.jar
 ```
 
 ### 自動リリース（GitHub Releases）
 
-GitHub 上でタグ（例: `v1.0.0` または `1.0.0`）を作成またはプッシュすると、GitHub Actions（`.github/workflows/release.yml`）が自動実行されます。
+GitHub 上でタグ（例: `v1.2.0` または `1.2.0`）を作成またはプッシュすると、GitHub Actions（`.github/workflows/release.yml`）が自動実行されます。
 タグ名からバージョン番号（先頭の `v` を除いた文字列）を抽出し、`ip2cidr-<バージョン>.jar` をビルドした上で GitHub Releases ページへ自動的に公開・添付します。
 
 ```bash
@@ -95,25 +95,25 @@ public class Example {
 
 ```bash
 # 引数でIPアドレスを渡す場合（標準出力・CIDR単位・デフォルトは inetnum 優先）
-java -jar build/libs/ip2cidr-1.0.0.jar 8.8.8.8 8.8.8.4 1.1.1.1
+java -jar build/libs/ip2cidr-1.2.0.jar 8.8.8.8 8.8.8.4 1.1.1.1
 
 # 採用するCIDR情報源を route（BGP経路情報）に切り替える場合（-s route または --route）
-java -jar build/libs/ip2cidr-1.0.0.jar --route 212.87.192.53
+java -jar build/libs/ip2cidr-1.2.0.jar --route 212.87.192.53
 
 # ファイルからIPアドレスリストを読み込む場合
-java -jar build/libs/ip2cidr-1.0.0.jar -f ips.txt
+java -jar build/libs/ip2cidr-1.2.0.jar -f ips.txt
 
 # 出力単位をIP単位に切り替えて標準出力に表示する場合（-m ip または --ip）
-java -jar build/libs/ip2cidr-1.0.0.jar -f ips.txt -m ip
+java -jar build/libs/ip2cidr-1.2.0.jar -f ips.txt -m ip
 
 # CSVファイルへ出力する場合（CIDR単位：デフォルト）
-java -jar build/libs/ip2cidr-1.0.0.jar -f ips.txt --csv result_cidr.csv
+java -jar build/libs/ip2cidr-1.2.0.jar -f ips.txt --csv result_cidr.csv
 
 # CSVファイルへ出力する場合（IP単位：1行1IP）
-java -jar build/libs/ip2cidr-1.0.0.jar -f ips.txt -m ip --csv result_ip.csv
+java -jar build/libs/ip2cidr-1.2.0.jar -f ips.txt -m ip --csv result_ip.csv
 
 # 生のwhois出力も含める場合
-java -jar build/libs/ip2cidr-1.0.0.jar --raw 8.8.8.8
+java -jar build/libs/ip2cidr-1.2.0.jar --raw 8.8.8.8
 ```
 
 ## ドキュメント（GitHub Pages）

@@ -10,6 +10,7 @@ import com.ip2cidr.whois.WhoisExecutor;
 import com.ip2cidr.whois.WhoisParser;
 
 import java.net.InetAddress;
+import java.net.UnknownHostException;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -84,7 +85,19 @@ public class IpToCidrResolver {
         void sleep(Duration duration) throws InterruptedException;
     }
 
-    private record ParsedIpInput(String rawIp, InetAddress address) implements Comparable<ParsedIpInput> {
+    /**
+     * ドメイン名からIPアドレス一覧（IPv4/IPv6）へ名前解決を行う関数型インターフェース。
+     */
+    @FunctionalInterface
+    public interface DomainResolver {
+        List<InetAddress> resolveAll(String domain) throws UnknownHostException;
+    }
+
+    private static List<InetAddress> defaultResolveDomain(String domain) throws UnknownHostException {
+        return Arrays.asList(InetAddress.getAllByName(domain));
+    }
+
+    private record ParsedIpInput(String rawIp, InetAddress address, String domain) implements Comparable<ParsedIpInput> {
         @Override
         public int compareTo(ParsedIpInput other) {
             return CidrUtils.compareIpAddresses(this.address, other.address);
@@ -115,6 +128,7 @@ public class IpToCidrResolver {
     private final Duration maxCacheHitInterval;
     private final Sleeper sleeper;
     private final Clock clock;
+    private final DomainResolver domainResolver;
 
     private final Map<Cidr, CachedEntry> cidrCache = new LinkedHashMap<>();
     private boolean hasExecutedWhois = false;
@@ -237,6 +251,37 @@ public class IpToCidrResolver {
             Duration maxCacheHitInterval,
             Sleeper sleeper,
             Clock clock) {
+        this(
+                whoisExecutor,
+                whoisParser,
+                rateLimitInterval,
+                cacheHitInterval,
+                rateLimitCooldown,
+                maxRateLimitRetries,
+                consecutiveWhoisIncrement,
+                maxRateLimitInterval,
+                maxCacheHitInterval,
+                sleeper,
+                clock,
+                IpToCidrResolver::defaultResolveDomain);
+    }
+
+    /**
+     * 動的待機時間調整パラメータ・時刻取得用 {@link Clock}・ドメイン名前解決用 {@link DomainResolver} を含めてリゾルバを生成します。
+     */
+    public IpToCidrResolver(
+            WhoisExecutor whoisExecutor,
+            WhoisParser whoisParser,
+            Duration rateLimitInterval,
+            Duration cacheHitInterval,
+            Duration rateLimitCooldown,
+            int maxRateLimitRetries,
+            Duration consecutiveWhoisIncrement,
+            Duration maxRateLimitInterval,
+            Duration maxCacheHitInterval,
+            Sleeper sleeper,
+            Clock clock,
+            DomainResolver domainResolver) {
         this.whoisExecutor = Objects.requireNonNull(whoisExecutor, "whoisExecutor must not be null");
         this.whoisParser = Objects.requireNonNull(whoisParser, "whoisParser must not be null");
         this.rateLimitInterval = Objects.requireNonNull(rateLimitInterval, "rateLimitInterval must not be null");
@@ -253,6 +298,7 @@ public class IpToCidrResolver {
                 maxCacheHitInterval, "maxCacheHitInterval must not be null");
         this.sleeper = Objects.requireNonNull(sleeper, "sleeper must not be null");
         this.clock = Objects.requireNonNull(clock, "clock must not be null");
+        this.domainResolver = Objects.requireNonNull(domainResolver, "domainResolver must not be null");
         if (rateLimitInterval.isNegative()) {
             throw new IllegalArgumentException("rateLimitInterval must not be negative");
         }
@@ -304,15 +350,53 @@ public class IpToCidrResolver {
             return List.of();
         }
 
-        // 0. 入力IPアドレスをパースし、IPアドレス順（数値昇順）に並び替える
+        // 0. 入力値を解析する。IPアドレスリテラルはそのまま使用し、ドメインの場合はDNS名前解決でIPアドレス一覧へ変換する
         List<ParsedIpInput> sortedInputs = new ArrayList<>();
-        for (String rawIp : ipAddresses) {
-            if (rawIp == null || rawIp.isBlank()) {
+        for (String rawInput : ipAddresses) {
+            if (rawInput == null || rawInput.isBlank()) {
                 continue;
             }
-            String ip = rawIp.trim();
-            InetAddress parsedIp = CidrUtils.parseIpAddress(ip);
-            sortedInputs.add(new ParsedIpInput(ip, parsedIp));
+            String trimmed = rawInput.trim();
+            if (CidrUtils.isValidIpAddress(trimmed)) {
+                InetAddress parsedIp = CidrUtils.parseIpAddress(trimmed);
+                sortedInputs.add(new ParsedIpInput(trimmed, parsedIp, null));
+            } else {
+                List<InetAddress> resolvedAddresses;
+                try {
+                    resolvedAddresses = domainResolver.resolveAll(trimmed);
+                } catch (UnknownHostException e) {
+                    logStatus(
+                            "[DNS] [WARN] Failed to resolve domain %s (%s). Skipping.",
+                            trimmed,
+                            e.getMessage());
+                    continue;
+                }
+                if (resolvedAddresses == null || resolvedAddresses.isEmpty()) {
+                    logStatus(
+                            "[DNS] [WARN] No IP addresses found for domain %s. Skipping.",
+                            trimmed);
+                    continue;
+                }
+                List<String> resolvedIpTexts = new ArrayList<>();
+                for (InetAddress resolvedAddr : resolvedAddresses) {
+                    if (resolvedAddr == null) {
+                        continue;
+                    }
+                    String ipText = resolvedAddr.getHostAddress();
+                    resolvedIpTexts.add(ipText);
+                    sortedInputs.add(new ParsedIpInput(ipText, resolvedAddr, trimmed));
+                }
+                if (!resolvedIpTexts.isEmpty()) {
+                    logStatus(
+                            "[DNS] Resolved domain %s -> %s",
+                            trimmed,
+                            String.join(", ", resolvedIpTexts));
+                } else {
+                    logStatus(
+                            "[DNS] [WARN] No IP addresses found for domain %s. Skipping.",
+                            trimmed);
+                }
+            }
         }
         if (sortedInputs.isEmpty()) {
             return List.of();
@@ -320,7 +404,7 @@ public class IpToCidrResolver {
         sortedInputs.sort(null);
 
         Map<Cidr, WhoisCidrInfo> batchResults = new LinkedHashMap<>();
-        List<String> unresolvedIps = new ArrayList<>();
+        List<ParsedIpInput> unresolvedInputs = new ArrayList<>();
         CachedEntry lastResolvedEntry = null;
         int total = sortedInputs.size();
 
@@ -331,6 +415,7 @@ public class IpToCidrResolver {
             int current = i + 1;
             String ip = input.rawIp();
             InetAddress parsedIp = input.address();
+            String domain = input.domain();
 
             // 1. 直前に判定したCIDR範囲に含まれるかを真っ先に判定し、該当しなければ既存キャッシュ全体を検索
             CachedEntry matchedEntry = (lastResolvedEntry != null && lastResolvedEntry.contains(parsedIp))
@@ -338,7 +423,7 @@ public class IpToCidrResolver {
                     : findContainingEntry(parsedIp);
             if (matchedEntry != null) {
                 WhoisCidrInfo existingInfo = matchedEntry.info();
-                existingInfo.addMatchedIpAddress(ip);
+                existingInfo.addMatchedIpAddress(ip, domain);
                 batchResults.putIfAbsent(existingInfo.getCidr(), existingInfo);
                 lastResolvedEntry = matchedEntry;
                 logStatus(
@@ -368,13 +453,16 @@ public class IpToCidrResolver {
                         ip,
                         e.getMessage());
                 for (int j = i; j < total; j++) {
-                    unresolvedIps.add(sortedInputs.get(j).rawIp());
+                    unresolvedInputs.add(sortedInputs.get(j));
                 }
                 break;
             }
 
             WhoisParser.ParsedResult parsedResult = whoisParser.parseWithBlocks(ip, rawWhois);
             WhoisCidrInfo newInfo = parsedResult.info();
+            if (domain != null) {
+                newInfo.addMatchedIpAddress(ip, domain);
+            }
             Cidr primaryCidr = newInfo.getCidr();
 
             logStatus(
@@ -392,7 +480,7 @@ public class IpToCidrResolver {
             CachedEntry existingByCidr = cidrCache.get(primaryCidr);
             if (existingByCidr != null) {
                 WhoisCidrInfo existingInfo = existingByCidr.info();
-                existingInfo.addMatchedIpAddress(ip);
+                existingInfo.addMatchedIpAddress(ip, domain);
                 batchResults.putIfAbsent(primaryCidr, existingInfo);
                 lastResolvedEntry = existingByCidr;
             } else {
@@ -404,21 +492,27 @@ public class IpToCidrResolver {
         }
 
         List<WhoisCidrInfo> finalResults = new ArrayList<>(batchResults.values());
-        if (!unresolvedIps.isEmpty()) {
-            for (String unresolvedIp : unresolvedIps) {
-                finalResults.add(WhoisCidrInfo.failed(unresolvedIp));
+        if (!unresolvedInputs.isEmpty()) {
+            List<String> unresolvedIps = new ArrayList<>();
+            for (ParsedIpInput unresolved : unresolvedInputs) {
+                WhoisCidrInfo failedInfo = WhoisCidrInfo.failed(unresolved.rawIp());
+                if (unresolved.domain() != null) {
+                    failedInfo.addMatchedIpAddress(unresolved.rawIp(), unresolved.domain());
+                }
+                finalResults.add(failedInfo);
+                unresolvedIps.add(unresolved.rawIp());
             }
             logStatus(
                     "[WHOIS] [WARN] Unresolved IP address(es) (%d): %s",
                     unresolvedIps.size(),
                     String.join(", ", unresolvedIps));
-            int resolvedIpCount = total - unresolvedIps.size();
+            int resolvedIpCount = total - unresolvedInputs.size();
             logStatus(
                     "[WHOIS] Completed resolution with errors: %d/%d IP address(es) resolved into %d CIDR block(s), %d IP address(es) unresolved.",
                     resolvedIpCount,
                     total,
                     batchResults.size(),
-                    unresolvedIps.size());
+                    unresolvedInputs.size());
         } else {
             logStatus(
                     "[WHOIS] Completed resolution: %d IP address(es) aggregated into %d CIDR block(s).",
